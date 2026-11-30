@@ -1,0 +1,26 @@
+# Downloaded datasets and generated data
+/data/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+build/
+dist/
+*.egg-info/
+.venv/
+venv/
+env/
+AGENTS.md
+
+# Local environment and editor files
+.env
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Logs and temporary files
+*.log
+*.tmp
