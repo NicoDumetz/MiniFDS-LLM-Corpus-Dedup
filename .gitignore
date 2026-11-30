@@ -24,3 +24,5 @@ Thumbs.db
 # Logs and temporary files
 *.log
 *.tmp
+devoir_template.tex
+/results/

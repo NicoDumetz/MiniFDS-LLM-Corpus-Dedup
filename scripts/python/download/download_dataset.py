@@ -8,7 +8,7 @@
 #    ╚═╝   ╚══════╝╚═╝╚═╝  ╚═══╝ ╚═════╝ ╚═╝  ╚═╝ ╚═════╝ ╚═╝  ╚═╝
 #
 # File        : download_dataset.py
-# Project     : project_proposal
+# Project     : MiniFDS-LLM-Corpus-Dedup
 # Author      : Nicolas Dumetz
 #
 # Created     : Monday November 30 2026
@@ -17,15 +17,25 @@
 
 from __future__ import annotations
 import argparse
-import importlib.util
-import subprocess
-import sys
 from pathlib import Path
-from huggingface_hub import HfApi, snapshot_download
+
+try:
+    from huggingface_hub import HfApi, snapshot_download
+except ModuleNotFoundError as error:
+    if error.name != "huggingface_hub":
+        raise
+    raise SystemExit("Missing dependency 'huggingface_hub'; install with: python3 -m pip install -r requirement.txt") from error
 
 
 REPO = "Salesforce/wikitext"
 REVISION = "b08601e04326c79dfdd32d625aee71d232d685c3"
+RAW_SUBSET = "wikitext-103-raw-v1"
+EXPECTED_FILES = (
+    f"{RAW_SUBSET}/train-00000-of-00002.parquet",
+    f"{RAW_SUBSET}/train-00001-of-00002.parquet",
+    f"{RAW_SUBSET}/validation-00000-of-00001.parquet",
+    f"{RAW_SUBSET}/test-00000-of-00001.parquet",
+)
 
 
 def main() -> None:
@@ -38,13 +48,13 @@ def main() -> None:
         help="folder for downloaded files (default: data/wikitext-103-raw)",
     )
     args = parser.parse_args()
-    if importlib.util.find_spec("huggingface_hub") is None:
-        print("Installing Python dependency: huggingface_hub")
-        subprocess.check_call([sys.executable, "-m", "pip", "install", "huggingface_hub"])
+    if all((args.destination / file).is_file() for file in EXPECTED_FILES):
+        print(f"All {RAW_SUBSET} Parquet files already exist in {args.destination}; skipping download.")
+        return
     files = HfApi().list_repo_files(repo_id=REPO, repo_type="dataset", revision=REVISION)
     parquet_files = [path for path in files if path.endswith(".parquet")]
     selected: list[str] = []
-    for subset in ("wikitext-103-raw-v1", "wikitext-103-v1"):
+    for subset in (RAW_SUBSET, "wikitext-103-v1"):
         selected = [path for path in parquet_files if path.startswith(subset + "/")]
         if selected:
             break
