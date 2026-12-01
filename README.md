@@ -16,13 +16,13 @@ python3 -m pip install -r requirement.txt
 
 Install dependencies once before running the workflows. The shell scripts do not install packages. They can be called from any working directory and find the repository root from their own location.
 
-Prepare or reuse the dataset and extract provisional articles:
+Prepare the dataset, restore both benchmark splits, and regenerate their results:
 
 ```bash
 bash scripts/download_dataset.sh
 ```
 
-This runs `download_dataset.py` followed by `extract_articles.py`. The downloader prefers the raw WikiText-103 subset and saves it to `data/wikitext-103-raw/`; if all four expected Parquet files are already present, it skips downloading. Extraction writes only the article data to `data/interim/wikitext-103-raw/{train,validation,test}.jsonl`. The raw Parquet files remain in place. For a custom destination, run the Python downloader directly:
+This downloads or reuses the pinned Parquet files, extracts the three article JSONL files, reconstructs the saved development and test benchmarks, and runs their exact validators. The downloader prefers the raw WikiText-103 subset and saves it to `data/wikitext-103-raw/`; if all four expected Parquet files are already present, it skips downloading. Extraction writes the articles to `data/interim/wikitext-103-raw/{train,validation,test}.jsonl`. Reconstruction restores the original sources, distractors, variants and selection/generation manifests under `data/processed/near_duplicate_benchmark/`. Validation regenerates the score CSVs and reports under `results/benchmark/{development,test}/`. The raw Parquet files remain in place. For a custom destination, run the Python downloader directly:
 
 ```bash
 python3 scripts/python/download/download_dataset.py data/wikitext-103-raw
@@ -92,6 +92,34 @@ python3 scripts/python/audit/near_duplicates/validate_near_duplicates.py
 
 The natural sample defaults to 1,000 articles selected by seed `42`; selected IDs are saved with its metrics. For each threshold, recall is the exact pairs found by the sketch divided by all exact pairs; candidate precision is the exact pairs found divided by all sketch-proposed pairs, before exact verification. A threshold with no exact natural pairs has a `null` recall and `not_measurable` status. Natural and synthetic results are written separately to `results/audit/near_duplicate_validation_natural.json` and `results/audit/near_duplicate_validation_synthetic.json`. Use `--sample-size`, `--seed`, `--synthetic-base-count`, or `--thresholds` to adjust the validation.
 
+Select development and final-test source articles and distractors:
+
+```bash
+python3 scripts/python/benchmark/select_benchmark_sources.py
+```
+
+The selector uses seed `42` by default. It reads the six reserved pilot articles from the train JSONL and verifies their source-text and normalized-text SHA-256 fingerprints embedded in the selector. It excludes those IDs and every normalized exact copy, then checks exact five-token-shingle Jaccard across the pilot, development and test groups. It does not require the deleted pilot files. The selector writes `sources.jsonl`, `distractors.jsonl` and `selection_manifest.json` under `data/processed/near_duplicate_benchmark/development/` and `test/`. Existing outputs are preserved unless `--overwrite` is passed.
+
+Validate a prepared development or test split after generating its variants:
+
+```bash
+python3 scripts/python/benchmark/validate_benchmark.py \
+  --input-dir data/processed/near_duplicate_benchmark/development \
+  --results-dir results/benchmark/development
+```
+
+Use the corresponding `test` paths to validate the final-test split. The validator checks the manifest, source and distractor JSONL files, and exactly four `A`, `B`, `C` and `D` variant files per source. It writes `validation_report.json`, `source_variant_scores.csv` and `all_pair_scores.csv` to the results directory, including exact Jaccard scores at `0.70`, `0.80` and `0.90`. Distractors are scored as ordinary articles and are never presumed negative. Structural errors still produce the output files, then return a nonzero exit status. Passing validation does not certify factual fidelity or coherence.
+
+Reconstruct either completed split's sources, distractors, variants and manifests from embedded, SHA-256-checked contents:
+
+```bash
+python3 scripts/python/benchmark/rebuild_benchmark_dataset.py \
+  --split test \
+  --destination /tmp/minifds-reconstruction
+```
+
+Use `--split development` for the development files. The script writes the original relative paths under the destination, refuses to overwrite files with different contents, and makes no network or model calls. Complete inputs, variants and manifests for both splits are embedded; the separate selector remains available for creating a new selection.
+
 ## Project status
 
-This repository currently contains project scaffolding and scripts for dataset download, audit, and article extraction. More documentation will be added as the implementation and evaluation plan take shape.
+This repository contains scripts for dataset download, audit, article extraction, and controlled near-duplicate benchmark preparation.
