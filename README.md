@@ -74,6 +74,24 @@ python3 scripts/python/audit/audit_exact_duplicates.py
 
 The script compares complete article text after collapsing consecutive whitespace, lists duplicate groups within train and overlaps between each pair of splits, and writes article IDs and titles for every match to `results/audit/exact_duplicate_audit.json`. It does not modify or remove articles. Counts describe the provisional extraction, currently 28,474 train articles. Use `--input-dir` or `--output` to change the paths.
 
+## Near-duplicate articles
+
+Run the near-duplicate analysis with:
+
+```bash
+python3 scripts/python/audit/near_duplicates/audit_near_duplicates.py
+```
+
+It uses a 256-item bottom-k shingle sketch to limit memory, stores full shingle sets temporarily on disk, and computes Jaccard similarity exactly for candidate pairs. Candidate discovery and per-threshold counts are approximate because pairs not found by the sketch are not checked. The JSON output and matching-pair JSONL are saved under `results/audit/`. Use `--input`, `--output`, or `--thresholds` to change the defaults.
+
+Measure candidate recall and precision against exhaustive Jaccard on a deterministic natural sample, plus a separate controlled-variant set:
+
+```bash
+python3 scripts/python/audit/near_duplicates/validate_near_duplicates.py
+```
+
+The natural sample defaults to 1,000 articles selected by seed `42`; selected IDs are saved with its metrics. For each threshold, recall is the exact pairs found by the sketch divided by all exact pairs; candidate precision is the exact pairs found divided by all sketch-proposed pairs, before exact verification. A threshold with no exact natural pairs has a `null` recall and `not_measurable` status. Natural and synthetic results are written separately to `results/audit/near_duplicate_validation_natural.json` and `results/audit/near_duplicate_validation_synthetic.json`. Use `--sample-size`, `--seed`, `--synthetic-base-count`, or `--thresholds` to adjust the validation.
+
 ## Project status
 
 This repository currently contains project scaffolding and scripts for dataset download, audit, and article extraction. More documentation will be added as the implementation and evaluation plan take shape.
