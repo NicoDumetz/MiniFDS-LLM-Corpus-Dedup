@@ -1,0 +1,3 @@
+The  QUICK	brown fox jumps over the lazy dog.
+Straße café café
+WikiText markers @-@ @.@ @,@ and = headings

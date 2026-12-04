@@ -2,6 +2,50 @@
 
 MiniFDS is a project to explore distributed storage and duplicate detection for large text corpora. The initial project work will focus on building a small distributed file storage prototype and evaluating corpus deduplication workflows.
 
+## C++ build and tests
+
+Install the system dependencies on Fedora:
+
+```bash
+sudo dnf install cmake gcc-c++ libicu-devel python3 git
+```
+
+CMake discovers production `.cpp`, `.hpp` and `.h` files under `src/`. Build production with `./scripts/build.sh`, or run the maintainable CTest suite with:
+
+```bash
+./scripts/test.sh
+```
+
+Catch2 v3.7.1 is fetched at the first test configuration and kept separate from the production library. Configuration needs network access to fetch that pinned dependency. The project also needs CMake 3.26 or newer, a C++17 compiler, ICU (`uc` and `i18n`), Python 3 for the small preprocessing reference check, and Git for the initial Catch2 fetch. No packages are installed automatically by the scripts.
+
+Select categories, apply a CTest regular expression, or enable AddressSanitizer and UndefinedBehaviorSanitizer with:
+
+```bash
+./scripts/test.sh --unit
+./scripts/test.sh --unit --functional
+./scripts/test.sh --filter 'minhash|signature'
+./scripts/test.sh --build-type Release
+./scripts/test.sh --sanitize
+./scripts/test.sh --list --integration
+```
+
+The runner supports `--jobs N`, `--verbose`, `--no-color` and `--help`. It can be called from any working directory. CTest labels tests by category and emits a JUnit report and its normal logs in the selected ignored build directory. LeakSanitizer is disabled for compatibility with environments that run child processes under ptrace.
+
+To add a Catch2 test, create a `test_*.cpp` under `tests/unit/`, `tests/functional/` or `tests/integration/`, include `<catch2/catch_test_macros.hpp>`, and add descriptive `TEST_CASE`/`SECTION` blocks. For example:
+
+```cpp
+#include <catch2/catch_test_macros.hpp>
+
+TEST_CASE("A simple correctness check", "[unit]")
+{
+    REQUIRE(2 + 2 == 4);
+}
+```
+
+No runner, workflow or registration changes are needed; the shell command reconfigures CMake and discovers new files automatically. `tests/fixtures/` holds small inputs. The integration test compares the C++ token sequence and five-token textual shingle set against Python's NFC, casefold and whitespace-split reference.
+
+Correctness checks are separate from benchmark evaluation. There is no C++ development benchmark executable yet; implementing one remains a later step. The test workflow never downloads WikiText, generates benchmark variants or runs the final benchmark.
+
 The repository is at an early setup stage. The current code includes scripts for downloading and auditing WikiText-103, and extracting provisional article records from its raw Parquet files. Storage, deduplication, and evaluation components will be added as the project develops.
 
 ## Dataset
@@ -58,11 +102,7 @@ python3 scripts/python/manager/extract_articles.py
 
 By default, this writes one JSONL file per split under `data/interim/wikitext-103-raw/`. Single-equals title candidates are checked against the surrounding text. Candidates without a preceding blank row start an article only when the opening supports the title, reads as prose, and the previous row ends a sentence. Each JSONL record keeps its source text and source row range, and the script checks that source rows are covered without gaps or overlaps. Use `--dataset-dir` or `--output-dir` to change the paths.
 
-Run the extraction tests with:
-
-```bash
-python3 -m unittest discover -s tests -v
-```
+Run the C++ unit, functional and preprocessing reference tests with `./scripts/test.sh` as described above.
 
 ## Exact article duplicates
 

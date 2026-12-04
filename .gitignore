@@ -7,6 +7,8 @@ __pycache__/
 *$py.class
 .Python
 build/
+Testing/
+test-results.xml
 dist/
 *.egg-info/
 .venv/

@@ -1,0 +1,52 @@
+name: C++ correctness
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  correctness:
+    name: ${{ matrix.build-type }} correctness
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        build-type: [Debug, Release]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: sudo apt-get update && sudo apt-get install -y cmake g++ libicu-dev python3
+      - name: Run correctness tests
+        run: ./scripts/test.sh --build-type "${{ matrix.build-type }}"
+      - name: Preserve CTest results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ctest-${{ matrix.build-type }}
+          path: |
+            build/tests-${{ matrix.build-type }}/test-results.xml
+            build/tests-${{ matrix.build-type }}/Testing/Temporary/LastTest.log
+          if-no-files-found: warn
+
+  sanitizers:
+    name: Debug sanitizers
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: sudo apt-get update && sudo apt-get install -y cmake g++ libicu-dev python3
+      - name: Run sanitizer tests
+        run: ./scripts/test.sh --build-type Debug --sanitize
+      - name: Preserve CTest results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ctest-debug-sanitize
+          path: |
+            build/tests-Debug-sanitize/test-results.xml
+            build/tests-Debug-sanitize/Testing/Temporary/LastTest.log
+          if-no-files-found: warn
