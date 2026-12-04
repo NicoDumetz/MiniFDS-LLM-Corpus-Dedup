@@ -26,8 +26,8 @@ cd "$PROJECT_ROOT"
 python3 scripts/python/download/download_dataset.py
 python3 scripts/python/manager/extract_articles.py
 
-python3 scripts/python/benchmark/rebuild_benchmark_dataset.py --split development --destination "$BENCHMARK_DIR"
-python3 scripts/python/benchmark/rebuild_benchmark_dataset.py --split test --destination "$BENCHMARK_DIR"
+python3 scripts/python/benchmark/dataset/rebuild_benchmark_dataset.py --split development --destination "$BENCHMARK_DIR"
+python3 scripts/python/benchmark/dataset/rebuild_benchmark_dataset.py --split test --destination "$BENCHMARK_DIR"
 
-python3 scripts/python/benchmark/validate_benchmark.py --input-dir "$BENCHMARK_DIR/development" --results-dir results/benchmark/development
-python3 scripts/python/benchmark/validate_benchmark.py --input-dir "$BENCHMARK_DIR/test" --results-dir results/benchmark/test
+python3 scripts/python/benchmark/dataset/validate_benchmark.py --input-dir "$BENCHMARK_DIR/development" --results-dir results/benchmark/development
+python3 scripts/python/benchmark/dataset/validate_benchmark.py --input-dir "$BENCHMARK_DIR/test" --results-dir results/benchmark/test

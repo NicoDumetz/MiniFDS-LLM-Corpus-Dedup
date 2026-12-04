@@ -24,7 +24,7 @@ from itertools import combinations
 from pathlib import Path
 
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[4]
 DEFAULT_INPUT = ROOT / "data/interim/wikitext-103-raw/train.jsonl"
 BENCHMARK_DIR = ROOT / "data/processed/near_duplicate_benchmark"
 SEED = 42

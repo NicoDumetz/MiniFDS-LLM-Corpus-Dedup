@@ -37,7 +37,7 @@ Read:
 - `sources.jsonl` in the target directory
 - `distractors.jsonl` in the target directory
 - `selection_manifest.json` in the target directory
-- `scripts/python/benchmark/validate_benchmark.py`
+- `scripts/python/benchmark/dataset/validate_benchmark.py`
 
 Verify that:
 - The source and distractor counts match the requested split.
@@ -239,7 +239,7 @@ Keep the manifest concise. Do not create separate progress documents or duplicat
 After completing all variants for the requested split, run:
 
 ```bash
-python3 scripts/python/benchmark/validate_benchmark.py \
+python3 scripts/python/benchmark/dataset/validate_benchmark.py \
   --input-dir data/processed/near_duplicate_benchmark/development \
   --results-dir results/benchmark/development
 ```
@@ -284,7 +284,7 @@ If an editorial defect is discovered after similarity evaluation, report it for 
 
 Create or update:
 
-`scripts/python/benchmark/rebuild_benchmark_dataset.py`
+`scripts/python/benchmark/dataset/rebuild_benchmark_dataset.py`
 
 This script must reconstruct the saved variants and generation manifests byte for byte.
 

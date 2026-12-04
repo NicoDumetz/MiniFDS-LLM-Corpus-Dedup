@@ -23,6 +23,9 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 option(MINIFDS_ENABLE_SANITIZERS "Enable AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
+option(BUILD_MINHASH_EVALUATOR "Make the dedicated MinHash evaluation executable available" OFF)
+
+include(CTest)
 
 if(MINIFDS_ENABLE_SANITIZERS)
     if(NOT CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
@@ -44,7 +47,23 @@ target_link_libraries(minifds_core PUBLIC ICU::uc ICU::i18n)
 add_executable(minifds main.cpp)
 target_link_libraries(minifds PRIVATE minifds_core)
 
-include(CTest)
+if(BUILD_MINHASH_EVALUATOR OR BUILD_TESTING)
+    find_package(nlohmann_json 3.11 REQUIRED)
+    add_executable(evaluate_minhash EXCLUDE_FROM_ALL
+        benchmark/minhash/cpp/main.cpp
+        benchmark/minhash/cpp/src/MinHashEvaluator/MinHashEvaluator.cpp
+        benchmark/minhash/cpp/src/MinHashEvaluatorInput/MinHashEvaluatorInput.cpp
+        benchmark/minhash/cpp/src/MinHashEvaluatorOutput/MinHashEvaluatorOutput.cpp
+    )
+    target_include_directories(evaluate_minhash PRIVATE
+        benchmark/minhash/cpp/src/MinHashEvaluator
+        benchmark/minhash/cpp/src/MinHashEvaluatorInput
+        benchmark/minhash/cpp/src/MinHashEvaluatorOutput
+    )
+    target_link_libraries(evaluate_minhash PRIVATE minifds_core nlohmann_json::nlohmann_json)
+    target_compile_definitions(evaluate_minhash PRIVATE MINIFDS_COMPILER_INFO="${CMAKE_CXX_COMPILER_ID}-${CMAKE_CXX_COMPILER_VERSION}" MINIFDS_BUILD_TYPE="$<CONFIG>" MINIFDS_ICU_VERSION="${ICU_VERSION}")
+endif()
+
 if(BUILD_TESTING)
     include(FetchContent)
     if(NOT FETCHCONTENT_BASE_DIR)
@@ -76,6 +95,11 @@ if(BUILD_TESTING)
     find_package(Python3 REQUIRED COMPONENTS Interpreter)
     add_executable(preprocessing_dump tests/integration/preprocessing_dump.cpp tests/integration/preprocessing_dump_main.cpp)
     target_link_libraries(preprocessing_dump PRIVATE minifds_core)
+    add_dependencies(preprocessing_dump evaluate_minhash)
     add_test(NAME preprocessing_python_reference COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/integration/compare_preprocessing.py" "$<TARGET_FILE:preprocessing_dump>" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
     set_tests_properties(preprocessing_python_reference PROPERTIES LABELS integration)
+    add_test(NAME minhash_evaluation_fixture COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/integration/test_minhash_evaluation.py" "$<TARGET_FILE:evaluate_minhash>")
+    set_tests_properties(minhash_evaluation_fixture PROPERTIES LABELS integration)
+    add_test(NAME minhash_results_metrics COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/integration/test_minhash_results.py")
+    set_tests_properties(minhash_results_metrics PROPERTIES LABELS integration)
 endif()
